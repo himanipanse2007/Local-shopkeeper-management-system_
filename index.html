@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Grocery Shop – Live Demo</title>
+<style>
+:root{--chalk:#1f3d2b;--chalk2:#2c5a3f;--tag:#ffd84d;--paper:#fffdf6;--ink:#16231b;--red:#d7263d;--muted:#5b6b61;--line:#d9d6c8}
+*{box-sizing:border-box}
+body{margin:0;font-family:'Segoe UI',Arial,sans-serif;color:var(--ink);background:#f4f3ec;line-height:1.5}
+:focus-visible{outline:3px solid var(--tag);outline-offset:2px}
+nav{background:var(--chalk);display:flex;flex-wrap:wrap;gap:4px;align-items:center;padding:10px 18px}
+nav b{color:#fff;font-family:Georgia,serif;font-size:19px;margin-right:12px}
+nav a{color:#d5e6da;text-decoration:none;padding:7px 12px;border-radius:6px;font-size:14px;cursor:pointer}
+nav a:hover,nav a.on{background:var(--tag);color:var(--ink)}
+nav .who{margin-left:auto;color:#d5e6da;font-size:14px}
+.wrap{max-width:1000px;margin:20px auto;padding:0 16px}
+.panel{background:var(--paper);border:2px solid var(--chalk);padding:20px;overflow-x:auto}
+h2{font-family:Georgia,serif;color:var(--chalk);margin:0 0 12px}
+h3{margin:22px 0 8px;color:var(--chalk)}
+table{width:100%;border-collapse:collapse;margin:8px 0;font-size:14px}
+th{background:var(--chalk);color:#fff;text-align:left;padding:9px 10px}
+td{padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:middle}
+tr.cat td{background:var(--tag);font-weight:700}
+input,select{padding:8px 10px;border:1.5px solid #b9b6a6;border-radius:6px;font:inherit;background:#fff;margin:2px 0}
+button,.btn{background:var(--chalk2);color:#fff;border:0;padding:8px 14px;border-radius:6px;font:inherit;font-size:13px;font-weight:600;cursor:pointer}
+button:hover{background:var(--chalk)}
+.red{background:var(--red)}.grey{background:#586a5f}
+.msg{background:#e3f2e5;border-left:5px solid var(--chalk2);padding:10px 14px;margin-bottom:12px}
+.err{background:#fde4e7;border-left-color:var(--red);color:#8c1426}
+.badge{padding:2px 10px;border-radius:12px;font-size:12px;font-weight:700}
+.Pending{background:#ffe6c7;color:#a24a00}.Delivered{background:#d5f0dc;color:#14602c}.LOW{background:#fde4e7;color:#b01d33}
+.up{color:var(--red);font-weight:700}.down{color:#14803c;font-weight:700}
+.total{font-size:22px;font-weight:700;text-align:right;margin:10px 0}
+.total span{background:var(--tag);padding:0 10px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:8px}
+.card{border:2px solid var(--chalk);padding:14px;background:#fff}
+.card b{display:block;font-size:26px;color:var(--chalk)}
+.chart{display:flex;align-items:flex-end;gap:10px;height:170px;border-bottom:2px solid var(--chalk);padding-top:10px}
+.bar{flex:1;text-align:center;font-size:11px;color:var(--muted);display:flex;flex-direction:column;justify-content:flex-end;height:100%}
+.bar i{display:block;background:var(--chalk2);min-height:2px}
+.bar span{color:var(--ink);font-weight:600}
+.login{max-width:390px;margin:8vh auto 0;background:var(--paper);border:2px solid var(--chalk);padding:28px}
+.login input{width:100%}
+.login label{display:block;font-size:13px;color:var(--muted);margin-top:12px}
+.login button.go{width:100%;margin-top:18px;padding:11px;font-size:15px}
+.pw{position:relative}.pw input{padding-right:62px}
+.pw button{position:absolute;right:3px;top:4px;background:none;color:var(--chalk2);padding:6px 8px}
+.hint{background:var(--tag);padding:10px 12px;font-size:14px;margin-top:16px}
+.note{font-size:13px;color:var(--muted);margin-top:14px}
+@media(max-width:600px){nav b{width:100%}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const money = n => '₹' + Number(n).toFixed(2);
+const today = () => new Date().toLocaleDateString('en-CA');
+const KEY = 'grocery_demo_v1';
+
+/* ---------- data (kept in this browser only) ---------- */
+function seed() {
+  const P = [
+    ['Rice','kg','Grains & Flour',55,null,48],['Basmati Rice','kg','Grains & Flour',110,null,50],
+    ['Wheat Flour (Atta)','kg','Grains & Flour',42,null,50],['Poha','kg','Grains & Flour',60,null,50],
+    ['Toor Dal','kg','Pulses',160,155,49],['Moong Dal','kg','Pulses',120,null,50],['Chana Dal','kg','Pulses',100,null,50],
+    ['Groundnut Oil','litre','Oil & Ghee',180,185,50],['Sunflower Oil','litre','Oil & Ghee',140,null,50],['Ghee','kg','Oil & Ghee',620,null,6],
+    ['Sugar','kg','Essentials',45,44,50],['Salt','kg','Essentials',25,null,50],['Tea Powder (250g)','packet','Essentials',130,null,50],
+    ['Turmeric Powder (100g)','packet','Spices',35,null,50],['Goda Masala (100g)','packet','Spices',60,null,50],
+    ['Milk','litre','Dairy & Eggs',56,54,49],['Paneer','kg','Dairy & Eggs',400,null,8],['Eggs','dozen','Dairy & Eggs',84,80,9],
+    ['Onion','kg','Vegetables',30,34,50],['Potato','kg','Vegetables',30,null,50],['Tomato','kg','Vegetables',40,35,50],
+    ['Bread','packet','Snacks & Others',40,null,50],['Washing Powder','kg','Household',130,null,50],['Bath Soap','piece','Household',38,null,50]
+  ].map((p,i) => ({id:i+1,name:p[0],unit:p[1],cat:p[2],price:p[3],prev:p[4],stock:p[5],min:10}));
+  return {
+    owners:[{name:'Demo Owner',email:'demo@shop.com',pw:'d3ad9315b7be5dd53b31a273b3b3aba5defe700808305aa16a3062b76658a791'}],
+    customers:[{id:1,name:'Janvi',phone:'9503129983',email:'',address:'Pune'},{id:2,name:'Rahul Patil',phone:'9822012345',email:'',address:'Nashik'}],
+    products:P,
+    orders:[{id:1,cid:1,date:today(),status:'Pending',total:326,items:[
+      {pid:1,name:'Rice',unit:'kg',q:2,price:55},{pid:16,name:'Milk',unit:'litre',q:1,price:56},{pid:5,name:'Toor Dal',unit:'kg',q:1,price:160}]}],
+    nid:{c:3,p:25,o:2}
+  };
+}
+let mem = null;
+function load() { try { const s = localStorage.getItem(KEY); if (s) return JSON.parse(s); } catch (e) {} return mem || seed(); }
+function save() { mem = S; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+async function sha(t) {
+  const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t));
+  return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2,'0')).join('');
+}
+let S = load(), me = null, view = {n:'dash'}, msg = '', msgErr = false, q = '';
+try { me = JSON.parse(sessionStorage.getItem('gd_me')); } catch (e) {}
+
+const cust = id => S.customers.find(c => c.id === id);
+const prod = id => S.products.find(p => p.id === id);
+function go(n, id) { view = {n, id}; q = ''; render(); window.scrollTo(0,0); }
+function say(m, err) { msg = m; msgErr = !!err; }
+
+/* ---------- screens ---------- */
+function render() {
+  if (!me) return renderLogin();
+  const tabs = [['dash','Dashboard'],['custs','Customers'],['neworder','New Order'],['orders','Orders'],['prods','Products & Stock'],['owners','Owners']];
+  const on = {custs:'custs',cust:'custs',bill:'orders'}[view.n] || view.n;
+  let body = ({dash:vDash,custs:vCusts,cust:vCust,neworder:vNew,orders:vOrders,bill:vBill,prods:vProds,owners:vOwners}[view.n] || vDash)();
+  $('#app').innerHTML = `<nav><b>Grocery Shop</b>${tabs.map(t => `<a class="${on===t[0]?'on':''}" onclick="go('${t[0]}')">${t[1]}</a>`).join('')}
+    <span class="who">${esc(me.name)}</span><a onclick="logout()">Logout</a></nav>
+    <div class="wrap"><div class="panel">${msg ? `<div class="msg ${msgErr?'err':''}">${esc(msg)}</div>` : ''}${body}</div></div>`;
+  msg = '';
+}
+function renderLogin() {
+  $('#app').innerHTML = `<div class="login"><h2>Grocery Shop</h2><p style="color:#5b6b61;margin-top:-6px">Owner Login</p>
+    ${msg ? `<div class="msg err">${esc(msg)}</div>` : ''}
+    <form onsubmit="return doLogin(event)">
+      <label>Email</label><input id="em" type="email" required>
+      <label>Password</label><div class="pw"><input id="pw" type="password" required><button type="button" onclick="togglePw(this)">Show</button></div>
+      <button class="go">Login</button></form>
+    <div class="hint">Demo login: <b>demo@shop.com</b> / <b>demo123</b></div>
+    <p class="note">This is a browser-only demo: data is saved in your own browser. The full project runs on PHP and MySQL. <a href="#" onclick="resetDemo();return false">Reset demo data</a></p></div>`;
+  msg = '';
+}
+function togglePw(b) { const i = $('#pw'); const h = i.type === 'password'; i.type = h ? 'text' : 'password'; b.textContent = h ? 'Hide' : 'Show'; }
+async function doLogin(e) {
+  e.preventDefault();
+  const h = await sha($('#pw').value), em = $('#em').value.trim().toLowerCase();
+  const o = S.owners.find(x => x.email.toLowerCase() === em && x.pw === h);
+  if (!o) { say('Wrong email or password.', true); return renderLogin(); }
+  me = {name:o.name, email:o.email};
+  try { sessionStorage.setItem('gd_me', JSON.stringify(me)); } catch (e) {}
+  go('dash'); return false;
+}
+function logout() { me = null; try { sessionStorage.removeItem('gd_me'); } catch (e) {} render(); }
+function resetDemo() { try { localStorage.removeItem(KEY); } catch (e) {} S = seed(); mem = null; say('Demo data reset.'); renderLogin(); }
+
+function badge(s) { return `<span class="badge ${s}">${s}</span>`; }
+function vDash() {
+  const o = S.orders, sales = o.reduce((a,x) => a + x.total, 0), pend = o.filter(x => x.status === 'Pending').length;
+  const days = [];
+  for (let i = 6; i >= 0; i--) { const d = new Date(); d.setDate(d.getDate() - i); days.push({k:d.toLocaleDateString('en-CA'), l:d.toLocaleDateString('en-GB',{day:'2-digit',month:'short'}), s:0}); }
+  o.forEach(x => { const d = days.find(y => y.k === x.date); if (d) d.s += x.total; });
+  const mx = Math.max(1, ...days.map(d => d.s));
+  const low = S.products.filter(p => p.stock <= p.min);
+  return `<h2>Dashboard</h2>
+  <div class="cards"><div class="card"><b>${S.customers.length}</b>Customers</div><div class="card"><b>${o.length}</b>Orders</div>
+  <div class="card"><b>${pend}</b>Pending</div><div class="card"><b>${money(sales)}</b>Total sales</div></div>
+  <h3>Sales in the last 7 days</h3>
+  <div class="chart">${days.map(d => `<div class="bar"><span>₹${Math.round(d.s)}</span><i style="height:${Math.max(2, d.s/mx*115)}px"></i>${d.l}</div>`).join('')}</div>
+  <h3>Low stock</h3>
+  <table><tr><th>Product</th><th>Stock left</th></tr>${low.map(p => `<tr><td>${esc(p.name)}</td><td class="up">${p.stock} ${esc(p.unit)}</td></tr>`).join('') || '<tr><td colspan="2">All products have enough stock.</td></tr>'}</table>`;
+}
+function vCusts() {
+  const k = q.toLowerCase();
+  const list = S.customers.filter(c => c.name.toLowerCase().includes(k) || c.phone.includes(k));
+  return `<h2>Customers</h2>
+  <form onsubmit="return addCust(event)"><input id="cn" placeholder="Name" required> <input id="cp" placeholder="Phone (10 digits)" maxlength="10" required>
+  <input id="ca" placeholder="Delivery address"> <button>+ Add customer</button></form>
+  <h3>Customer list</h3><input placeholder="Search name or phone" value="${esc(q)}" onchange="q=this.value;render()">
+  <table><tr><th>Name</th><th>Phone</th><th>Address</th><th>Orders</th><th>Action</th></tr>
+  ${list.map(c => `<tr><td>${esc(c.name)}</td><td>${esc(c.phone)}</td><td>${esc(c.address)}</td><td>${S.orders.filter(o => o.cid === c.id).length}</td>
+  <td><button onclick="go('cust',${c.id})">View</button> <button class="grey" onclick="go('neworder',${c.id})">New order</button> <button class="red" onclick="delCust(${c.id})">Delete</button></td></tr>`).join('')}</table>`;
+}
+function addCust(e) {
+  e.preventDefault();
+  const n = $('#cn').value.trim(), p = $('#cp').value.trim();
+  if (!/^\d{10}$/.test(p)) say('Enter a valid 10 digit phone number.', true);
+  else if (S.customers.some(c => c.phone === p)) say('A customer with this phone number already exists.', true);
+  else { S.customers.push({id:S.nid.c++, name:n, phone:p, email:'', address:$('#ca').value.trim()}); save(); say('Customer added.'); }
+  render(); return false;
+}
+function delCust(id) {
+  if (S.orders.some(o => o.cid === id)) { say('This customer has orders, so cannot be deleted.', true); return render(); }
+  if (confirm('Delete this customer?')) { S.customers = S.customers.filter(c => c.id !== id); save(); say('Customer deleted.'); }
+  render();
+}
+function vCust() {
+  const c = cust(view.id); if (!c) return 'Customer not found.';
+  const os = S.orders.filter(o => o.cid === c.id).reverse();
+  return `<h2>${esc(c.name)}</h2><p>Phone: ${esc(c.phone)} | Address: ${esc(c.address) || '–'}</p>
+  <button onclick="go('neworder',${c.id})">+ New order</button>
+  <h3>Orders</h3><table><tr><th>#</th><th>Date</th><th>Total</th><th>Delivery</th><th>Action</th></tr>
+  ${os.map(o => `<tr><td>${o.id}</td><td>${o.date}</td><td>${money(o.total)}</td><td>${badge(o.status)}</td>
+  <td><button onclick="go('bill',${o.id})">View bill</button> <button class="grey" onclick="toggle(${o.id},'cust',${c.id})">Change status</button></td></tr>`).join('') || '<tr><td colspan="5">No orders yet.</td></tr>'}</table>
+  <button class="grey" onclick="go('custs')">← All customers</button>`;
+}
+function toggle(id, back, bid) {
+  const o = S.orders.find(x => x.id === id); o.status = o.status === 'Pending' ? 'Delivered' : 'Pending'; save();
+  go(back, bid);
+}
+function vNew() {
+  let cat = '';
+  return `<h2>New Order</h2>
+  <select id="oc"><option value="">-- select customer --</option>${S.customers.map(c => `<option value="${c.id}" ${c.id === view.id ? 'selected' : ''}>${esc(c.name)} (${esc(c.phone)})</option>`).join('')}</select>
+  <table><tr><th>Product</th><th>Price</th><th>In stock</th><th>Quantity</th><th>Amount</th></tr>
+  ${[...S.products].sort((a,b) => a.cat.localeCompare(b.cat) || a.name.localeCompare(b.name)).map(p => {
+    let h = ''; if (p.cat !== cat) { cat = p.cat; h = `<tr class="cat"><td colspan="5">${esc(cat)}</td></tr>`; }
+    return h + `<tr><td>${esc(p.name)}</td><td>₹<span class="pr">${p.price}</span> / ${esc(p.unit)}</td><td class="${p.stock <= p.min ? 'up' : ''}">${p.stock}</td>
+    <td><input type="number" class="qt" data-id="${p.id}" min="0" max="${p.stock}" step="0.5" value="0" style="width:80px" oninput="calc()" ${p.stock <= 0 ? 'disabled' : ''}></td><td>₹<span class="am">0.00</span></td></tr>`;
+  }).join('')}</table>
+  <div class="total">Grand total: <span id="gt">₹0.00</span></div><button onclick="saveOrder()">Save order</button>`;
+}
+function calc() {
+  let g = 0;
+  document.querySelectorAll('input.qt').forEach(i => {
+    const r = i.closest('tr'), a = parseFloat(r.querySelector('.pr').textContent) * (parseFloat(i.value) || 0);
+    r.querySelector('.am').textContent = a.toFixed(2); g += a;
+  });
+  $('#gt').textContent = money(g);
+}
+function saveOrder() {
+  const cid = parseInt($('#oc').value), items = [];
+  if (!cid) { say('Select a customer first.', true); return render(); }
+  for (const i of document.querySelectorAll('input.qt')) {
+    const q = parseFloat(i.value) || 0; if (q <= 0) continue;
+    const p = prod(parseInt(i.dataset.id));
+    if (q > p.stock) { say(`Not enough stock for ${p.name} (available: ${p.stock}).`, true); return render(); }
+    items.push({pid:p.id, name:p.name, unit:p.unit, q, price:p.price});
+  }
+  if (!items.length) { say('Select at least one product.', true); return render(); }
+  items.forEach(it => prod(it.pid).stock -= it.q);
+  const o = {id:S.nid.o++, cid, date:today(), status:'Pending', items, total:items.reduce((a,x) => a + x.q * x.price, 0)};
+  S.orders.push(o); save(); say('Order saved and stock updated!'); go('bill', o.id);
+}
+function vOrders() {
+  const k = q.toLowerCase();
+  const list = [...S.orders].reverse().filter(o => { const c = cust(o.cid); return c.name.toLowerCase().includes(k) || c.phone.includes(k); });
+  return `<h2>All Orders</h2><input placeholder="Search name or phone" value="${esc(q)}" onchange="q=this.value;render()">
+  <table><tr><th>#</th><th>Customer</th><th>Date</th><th>Total</th><th>Status</th><th>Action</th></tr>
+  ${list.map(o => `<tr><td>${o.id}</td><td>${esc(cust(o.cid).name)}</td><td>${o.date}</td><td>${money(o.total)}</td><td>${badge(o.status)}</td>
+  <td><button onclick="go('bill',${o.id})">View</button> <button class="grey" onclick="toggle(${o.id},'orders')">Change status</button> <button class="red" onclick="delOrder(${o.id})">Delete</button></td></tr>`).join('')}</table>`;
+}
+function delOrder(id) {
+  if (!confirm('Delete this order? Stock will be restored.')) return;
+  const o = S.orders.find(x => x.id === id); o.items.forEach(it => { const p = prod(it.pid); if (p) p.stock += it.q; });
+  S.orders = S.orders.filter(x => x.id !== id); save(); say('Order deleted, stock restored.'); render();
+}
+function vBill() {
+  const o = S.orders.find(x => x.id === view.id); if (!o) return 'Order not found.';
+  const c = cust(o.cid);
+  return `<h2>Bill #${o.id}</h2><p>Customer: <b>${esc(c.name)}</b> | Phone: ${esc(c.phone)}${c.address ? ' | Address: ' + esc(c.address) : ''}<br>Date: ${o.date} | Status: ${badge(o.status)}
+  <button class="grey" onclick="toggle(${o.id},'bill',${o.id})">Change status</button></p>
+  <table><tr><th>Product</th><th>Price</th><th>Quantity</th><th>Amount</th><th>Rate change</th></tr>
+  ${o.items.map(it => { const p = prod(it.pid), up = p && p.prev !== null && p.price > p.prev, dn = p && p.prev !== null && p.price < p.prev;
+    return `<tr><td>${esc(it.name)}</td><td>₹${it.price} / ${esc(it.unit)}</td><td>${it.q}</td><td>${money(it.q * it.price)}</td><td>${up ? '<span class="up">▲ Rate increased</span>' : dn ? '<span class="down">▼ Rate decreased</span>' : '–'}</td></tr>`; }).join('')}</table>
+  <div class="total">Grand total: <span>${money(o.total)}</span></div><button class="grey" onclick="go('orders')">← All orders</button>`;
+}
+function vProds() {
+  return `<h2>Products & Stock</h2>
+  <form onsubmit="return addProd(event)"><input id="pn" placeholder="Product name" required> <input id="pu" value="kg" style="width:70px"> <input id="pc" value="General" style="width:120px">
+  <input id="pp" type="number" step="0.01" placeholder="Price" style="width:80px" required> <input id="ps" type="number" step="0.5" placeholder="Stock" value="0" style="width:80px"> <button>+ Add</button></form>
+  <table><tr><th>Name</th><th>Unit</th><th>Price</th><th>Prev.</th><th>Change</th><th>Stock</th><th>Action</th></tr>
+  ${S.products.map(p => `<tr><td>${esc(p.name)}</td><td>${esc(p.unit)}</td>
+  <td><input id="pr${p.id}" type="number" step="0.01" value="${p.price}" style="width:80px"></td><td>${p.prev !== null ? '₹' + p.prev : '–'}</td>
+  <td>${p.prev !== null && p.price > p.prev ? '<span class="up">▲ Higher</span>' : p.prev !== null && p.price < p.prev ? '<span class="down">▼ Lower</span>' : '–'}</td>
+  <td><input id="st${p.id}" type="number" step="0.5" value="${p.stock}" style="width:80px"> ${p.stock <= p.min ? '<span class="badge LOW">LOW</span>' : ''}</td>
+  <td><button onclick="updProd(${p.id})">Update</button> <button class="red" onclick="delProd(${p.id})">Delete</button></td></tr>`).join('')}</table>`;
+}
+function addProd(e) {
+  e.preventDefault();
+  S.products.push({id:S.nid.p++, name:$('#pn').value.trim(), unit:$('#pu').value.trim() || 'kg', cat:$('#pc').value.trim() || 'General', price:+$('#pp').value, prev:null, stock:+$('#ps').value || 0, min:10});
+  save(); say('Product added.'); render(); return false;
+}
+function updProd(id) {
+  const p = prod(id), np = +$('#pr' + id).value;
+  if (np !== p.price) { p.prev = p.price; p.price = np; }
+  p.stock = +$('#st' + id).value; save(); say('Product updated.'); render();
+}
+function delProd(id) {
+  if (S.orders.some(o => o.items.some(i => i.pid === id))) say('This product is used in orders, so it cannot be deleted.', true);
+  else if (confirm('Delete this product?')) { S.products = S.products.filter(p => p.id !== id); save(); say('Product deleted.'); }
+  render();
+}
+function vOwners() {
+  return `<h2>Owners</h2><h3>Add another owner</h3>
+  <form onsubmit="return addOwner(event)"><input id="on" placeholder="Name" required> <input id="oe" type="email" placeholder="Email" required>
+  <input id="op" type="password" placeholder="Password (min 6)" required> <button>+ Add owner</button></form>
+  <h3>Current owners</h3><table><tr><th>Name</th><th>Email</th></tr>${S.owners.map(o => `<tr><td>${esc(o.name)}</td><td>${esc(o.email)}</td></tr>`).join('')}</table>
+  <p class="note">Log out and log in with the new email to use the other account.</p>`;
+}
+async function addOwner(e) {
+  e.preventDefault();
+  const em = $('#oe').value.trim().toLowerCase(), pw = $('#op').value;
+  if (pw.length < 6) say('Password must be at least 6 characters.', true);
+  else if (S.owners.some(o => o.email.toLowerCase() === em)) say('This email is already used.', true);
+  else { S.owners.push({name:$('#on').value.trim(), email:em, pw:await sha(pw)}); save(); say('New owner added.'); }
+  render(); return false;
+}
+render();
+</script>
+</body>
+</html>
